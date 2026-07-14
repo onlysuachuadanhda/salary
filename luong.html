@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Tính Lương Công Nhật</title>
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts & FontAwesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .calendar-cell {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+
+    <!-- HEADER & DASHBOARD TOP BAR -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                
+                <!-- Brand Title (Minimalist) -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                            <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 tracking-wider uppercase">Bảng chấm công điện tử</span>
+                        </div>
+                        <h1 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2 mt-0.5 tracking-tight">
+                            💰 HỆ THỐNG TÍNH LƯƠNG <span class="text-slate-400 font-light text-lg hidden sm:inline">| 2026</span>
+                        </h1>
+                    </div>
+                    <!-- Controls for Mobile -->
+                    <div class="flex items-center gap-2 md:hidden">
+                        <button onclick="openSettings()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <i class="fas fa-sliders-h"></i>
+                        </button>
+                        <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <i id="theme-icon" class="fas fa-moon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- REALTIME DASHBOARD STATS -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-slate-950 p-3 rounded-2xl border border-slate-100 dark:border-slate-800/80 shadow-inner">
+                    <div class="px-3 py-1">
+                        <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Tổng thu nhập</p>
+                        <p id="dash-total" class="text-lg font-black text-indigo-600 dark:text-indigo-400 mt-0.5">0đ</p>
+                    </div>
+                    <div class="px-3 py-1 border-l border-slate-200 dark:border-slate-800/80">
+                        <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">🟢 Ngày làm</p>
+                        <p id="dash-worked" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">0 ngày</p>
+                    </div>
+                    <div class="px-3 py-1 border-l border-slate-200 dark:border-slate-800/80">
+                        <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">⏰ Tổng OT</p>
+                        <p id="dash-ot" class="text-lg font-bold text-amber-500 mt-0.5">0 giờ</p>
+                    </div>
+                    <div class="px-3 py-1 border-l border-slate-200 dark:border-slate-800/80">
+                        <p class="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">📈 Bình quân</p>
+                        <p id="dash-avg" class="text-lg font-bold text-slate-800 dark:text-white mt-0.5">0đ/ngày</p>
+                    </div>
+                </div>
+
+                <!-- RIGHT HEADER CONTROLS (DESKTOP) -->
+                <div class="hidden md:flex items-center gap-3">
+                    <div class="text-right max-w-[150px]">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-semibold mb-1">
+                            <span>Mục tiêu</span>
+                            <span id="goal-percent">0%</span>
+                        </div>
+                        <div class="w-32 bg-slate-200 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div id="goal-progress-bar" class="bg-gradient-to-r from-emerald-400 to-indigo-500 h-full rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:scale-105 active:scale-95 transition">
+                        <i id="theme-icon-desktop" class="fas fa-moon"></i>
+                    </button>
+                    <button onclick="openSettings()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:scale-105 active:scale-95 transition">
+                        <i class="fas fa-sliders-h"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN BODY SECTION -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
+        
+        <!-- LEFT PANEL: INTERACTIVE CALENDAR -->
+        <section class="flex-grow bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200/60 dark:border-slate-800 shadow-xs flex flex-col">
+            
+            <!-- Calendar Navigation Toolbar -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+                <div class="flex items-center gap-2">
+                    <i class="far fa-calendar-alt text-indigo-500 text-xl"></i>
+                    <h2 id="current-month-year" class="text-xl font-bold tracking-tight text-slate-800 dark:text-white">Tháng 07 / 2026</h2>
+                </div>
+                
+                <div class="flex items-center gap-1.5 self-end sm:self-auto">
+                    <button onclick="navigateMonth(-1)" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                        <i class="fas fa-chevron-left"></i> Trước
+                    </button>
+                    <button onclick="setTodayMonth()" class="px-3.5 py-2 bg-indigo-50 dark:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                        <i class="fas fa-calendar-day"></i> Hiện tại
+                    </button>
+                    <button onclick="navigateMonth(1)" class="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs rounded-xl transition flex items-center gap-1.5">
+                        Sau <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Calendar Color Legends -->
+            <div class="flex flex-wrap items-center gap-4 py-2.5 px-4 mb-5 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-slate-100 dark:border-slate-800 text-[11px] font-semibold text-slate-500">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700"></span> Trống</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500"></span> Nghỉ (0đ)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Ca chính</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-indigo-500"></span> Tăng ca (OT)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full border-2 border-amber-500"></span> Hôm nay</span>
+            </div>
+
+            <!-- Dynamic Calendar Grid Area -->
+            <div class="flex-grow">
+                <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+                    <div>T2</div>
+                    <div>T3</div>
+                    <div>T4</div>
+                    <div>T5</div>
+                    <div>T6</div>
+                    <div class="text-slate-500 dark:text-slate-400">T7</div>
+                    <div class="text-rose-500 dark:text-rose-400">CN</div>
+                </div>
+
+                <div id="calendar-grid" class="grid grid-cols-7 gap-2 min-h-[360px]">
+                    <!-- Dynamic Days -->
+                </div>
+            </div>
+
+            <!-- Monthly Summary footer & Export -->
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-xs text-slate-400 dark:text-slate-500">
+                    * Nhấp chọn một ngày bất kỳ trên lịch để cập nhật dữ liệu thu nhập nhanh.
+                </div>
+                <button onclick="exportToCSV()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center gap-2 w-full sm:w-auto justify-center">
+                    <i class="fas fa-file-excel"></i> Xuất dữ liệu (.CSV)
+                </button>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: SMART SLIP EDITOR -->
+        <aside id="detail-panel" class="w-full lg:w-96 bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200/60 dark:border-slate-800 shadow-sm flex flex-col justify-between relative transition-all">
+            
+            <div class="space-y-6">
+                <!-- Date Header -->
+                <div class="border-b border-slate-100 dark:border-slate-800 pb-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">Chi tiết ngày công</span>
+                        <span id="detail-today-badge" class="hidden text-[10px] font-black bg-amber-500 text-slate-900 px-2 py-0.5 rounded-full uppercase">Hôm nay</span>
+                    </div>
+                    <h3 id="detail-date-display" class="text-2xl font-black text-slate-900 dark:text-white mt-1">14 / 07 / 2026</h3>
+                </div>
+
+                <!-- Form Controls -->
+                <div class="space-y-4">
+                    <!-- Attendance Status Toggle -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">Trạng thái làm việc</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <button type="button" onclick="setAttendanceStatus(true)" id="editor-btn-present" class="p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400 font-bold text-sm flex flex-col items-center gap-1 transition">
+                                <i class="fas fa-user-check text-base"></i>
+                                <span>Có đi làm</span>
+                            </button>
+                            <button type="button" onclick="setAttendanceStatus(false)" id="editor-btn-absent" class="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 font-bold text-sm flex flex-col items-center gap-1 transition">
+                                <i class="fas fa-user-times text-base"></i>
+                                <span>Xin nghỉ</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Main work details -->
+                    <div id="main-slip-content" class="space-y-4">
+                        <div class="bg-slate-50 dark:bg-slate-800/40 p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
+                            <div>
+                                <span class="text-slate-400 font-medium">Lương ca chính:</span>
+                                <span id="slip-base-salary" class="font-bold text-slate-800 dark:text-white ml-1">330.000đ</span>
+                            </div>
+                            <span class="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-lg">8 Tiếng</span>
+                        </div>
+
+                        <!-- OT Counter controller -->
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-2">⏰ Giờ tăng ca (OT)</label>
+                            <div class="flex items-center gap-2 mb-2">
+                                <button onclick="adjustOTHours(-1)" class="w-12 h-12 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black text-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition">-</button>
+                                <input type="number" id="input-ot-hours" value="0" min="0" max="24" oninput="calculateRealtimeSlip()" class="flex-1 text-center h-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 font-extrabold text-lg text-indigo-600 dark:text-indigo-400 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <button onclick="adjustOTHours(1)" class="w-12 h-12 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl font-black text-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition">+</button>
+                            </div>
+                            
+                            <!-- Smart Presets for Quick Input -->
+                            <div class="flex gap-1.5">
+                                <button onclick="setOTHoursPreset(1)" class="flex-1 py-1 px-2 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-slate-600 dark:text-slate-400 hover:text-indigo-600 rounded-lg transition">+1 Giờ</button>
+                                <button onclick="setOTHoursPreset(2)" class="flex-1 py-1 px-2 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-slate-600 dark:text-slate-400 hover:text-indigo-600 rounded-lg transition">+2 Giờ</button>
+                                <button onclick="setOTHoursPreset(4)" class="flex-1 py-1 px-2 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950 text-slate-600 dark:text-slate-400 hover:text-indigo-600 rounded-lg transition">+4 Giờ</button>
+                            </div>
+                        </div>
+
+                        <!-- OT Live Math Formula view -->
+                        <div class="p-3.5 bg-amber-500/5 dark:bg-amber-500/10 rounded-2xl border border-amber-500/10 text-xs">
+                            <div class="flex justify-between items-center text-slate-400">
+                                <span>Tiền tăng ca:</span>
+                                <span id="slip-ot-sum" class="font-extrabold text-amber-500">0đ</span>
+                            </div>
+                            <div id="slip-ot-formula" class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 italic">
+                                0 giờ × 40.000đ/giờ = 0đ
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Note Textarea -->
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-1.5">📝 Ghi chú ngày</label>
+                        <textarea id="input-note" rows="2" placeholder="Nhập nhanh ghi chú nếu có..." class="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calculated final sum and save trigger button -->
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex justify-between items-end mb-4">
+                    <div>
+                        <p class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">💵 Thu nhập trong ngày</p>
+                        <p id="slip-final-total" class="text-3xl font-black text-slate-900 dark:text-white tracking-tight mt-0.5">330.000đ</p>
+                    </div>
+                    <span id="slip-calculation-type" class="text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-md">Chỉ ca chính</span>
+                </div>
+                
+                <button onclick="saveSlipData()" class="w-full p-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+                    <i class="fas fa-check"></i> Lưu dữ liệu công
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- FLOATING POPUP SYSTEM: SETTINGS MODAL -->
+    <div id="modal-settings" class="fixed inset-0 bg-slate-950/40 backdrop-blur-xs flex items-center justify-center z-50 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 w-full max-w-sm mx-4 shadow-2xl relative">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white"><i class="fas fa-cog text-indigo-500 mr-2"></i> Thiết lập định mức</h3>
+                <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 hover:text-slate-600">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Mức lương ca chính (đ/ngày)</label>
+                    <input type="number" id="cfg-base-salary" value="330000" class="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Đơn giá tăng ca (đ/giờ)</label>
+                    <input type="number" id="cfg-ot-rate" value="40000" class="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Mục tiêu tổng tháng (đ)</label>
+                    <input type="number" id="cfg-goal" value="10000000" class="w-full p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 font-bold">
+                </div>
+                <button onclick="saveConfiguration()" class="w-full py-3 bg-indigo-600 text-white font-bold text-sm rounded-xl hover:bg-indigo-700 transition">
+                    Cập nhật toàn hệ thống
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LOGIC ENGINE -->
+    <script>
+        let currentYear = 2026;
+        let currentMonth = 6; 
+        let selectedDateStr = "";
+        
+        let systemConfig = {
+            baseSalary: 330000,
+            otRate: 40000,
+            monthlyGoal: 10000000
+        };
+
+        let payrollDB = {};
+
+        function initSystem() {
+            const savedConfig = localStorage.getItem('sys_payroll_config_v2');
+            if (savedConfig) {
+                systemConfig = JSON.parse(savedConfig);
+            }
+            
+            const savedDB = localStorage.getItem('sys_payroll_db_v2');
+            if (savedDB) {
+                payrollDB = JSON.parse(savedDB);
+            }
+
+            document.getElementById('cfg-base-salary').value = systemConfig.baseSalary;
+            document.getElementById('cfg-ot-rate').value = systemConfig.otRate;
+            document.getElementById('cfg-goal').value = systemConfig.monthlyGoal;
+
+            const today = new Date();
+            currentYear = today.getFullYear();
+            currentMonth = today.getMonth();
+            
+            selectedDateStr = getFormattedDateString(today);
+
+            renderCalendar();
+            selectDate(selectedDateStr);
+            updateDashboardStats();
+            detectSystemTheme();
+        }
+
+        function getFormattedDateString(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function renderCalendar() {
+            const gridContainer = document.getElementById('calendar-grid');
+            gridContainer.innerHTML = '';
+
+            const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+            const totalDaysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            const mString = String(currentMonth + 1).padStart(2, '0');
+            document.getElementById('current-month-year').innerText = `Tháng ${mString} / ${currentYear}`;
+
+            let startOffset = firstDayOfMonth.getDay();
+            startOffset = startOffset === 0 ? 6 : startOffset - 1;
+
+            for (let i = 0; i < startOffset; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = "h-20 bg-slate-50/20 dark:bg-slate-900/10 rounded-2xl border border-dashed border-slate-100 dark:border-slate-800/20 opacity-20";
+                gridContainer.appendChild(emptyCell);
+            }
+
+            const systemTodayStr = getFormattedDateString(new Date());
+
+            for (let day = 1; day <= totalDaysInMonth; day++) {
+                const dayDateObj = new Date(currentYear, currentMonth, day);
+                const dayStr = getFormattedDateString(dayDateObj);
+                
+                const cell = document.createElement('div');
+                cell.id = `cell-${dayStr}`;
+                cell.onclick = () => selectDate(dayStr);
+
+                const record = payrollDB[dayStr];
+                let cellThemeClass = "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800/80 hover:bg-slate-50 dark:hover:bg-slate-800";
+                let badgeHTML = "";
+                let otBadgeHTML = "";
+
+                if (record) {
+                    if (record.isPresent) {
+                        const finalSalary = systemConfig.baseSalary + (record.otHours * systemConfig.otRate);
+
+                        if (record.otHours > 0) {
+                            cellThemeClass = "bg-indigo-50/40 dark:bg-indigo-950/25 border-indigo-200 dark:border-indigo-800/70 text-indigo-700 dark:text-indigo-300";
+                            badgeHTML = `<p class="text-xs font-black text-indigo-600 dark:text-indigo-400 mt-1">💰 ${formatSalaryShort(finalSalary)}</p>`;
+                            otBadgeHTML = `<p class="text-[9px] font-extrabold text-amber-500 bg-amber-500/10 px-1 py-0.5 rounded-md mt-0.5 w-max">+${record.otHours}h</p>`;
+                        } else {
+                            cellThemeClass = "bg-emerald-50/40 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-300";
+                            badgeHTML = `<p class="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-1">💰 ${formatSalaryShort(finalSalary)}</p>`;
+                        }
+                    } else {
+                        cellThemeClass = "bg-rose-50/40 dark:bg-rose-950/25 border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-400";
+                        badgeHTML = `<p class="text-xs font-black text-rose-500/80 dark:text-rose-400 mt-1">Nghỉ</p>`;
+                    }
+                } else {
+                    badgeHTML = `<p class="text-[10px] text-slate-300 dark:text-slate-600 mt-1 italic">--</p>`;
+                }
+
+                let todayBorder = "";
+                if (dayStr === systemTodayStr) {
+                    todayBorder = "ring-2 ring-amber-500 ring-offset-2 dark:ring-offset-slate-900";
+                }
+
+                const isSelected = (dayStr === selectedDateStr) ? "ring-2 ring-indigo-600 border-transparent shadow-md transform scale-[1.02] z-10" : "";
+
+                cell.className = `calendar-cell h-20 p-2.5 rounded-2xl border flex flex-col justify-between cursor-pointer ${cellThemeClass} ${todayBorder} ${isSelected}`;
+                
+                cell.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-800 dark:text-slate-200">${day}</span>
+                        ${otBadgeHTML}
+                    </div>
+                    <div>
+                        ${badgeHTML}
+                    </div>
+                `;
+                
+                gridContainer.appendChild(cell);
+            }
+        }
+
+        function formatSalaryShort(amount) {
+            if (amount === 0) return "0đ";
+            return (amount / 1000) + "k";
+        }
+
+        function formatSalaryLong(amount) {
+            return new Intl.NumberFormat('vi-VN').format(amount) + 'đ';
+        }
+
+        function selectDate(dateStr) {
+            if (selectedDateStr) {
+                const prevCell = document.getElementById(`cell-${selectedDateStr}`);
+                if (prevCell) {
+                    prevCell.classList.remove('ring-2', 'ring-indigo-600', 'border-transparent', 'shadow-md', 'scale-[1.02]', 'z-10');
+                }
+            }
+
+            selectedDateStr = dateStr;
+            
+            const currentCell = document.getElementById(`cell-${selectedDateStr}`);
+            if (currentCell) {
+                currentCell.classList.add('ring-2', 'ring-indigo-600', 'border-transparent', 'shadow-md', 'scale-[1.02]', 'z-10');
+            }
+
+            const dateObj = new Date(dateStr);
+            document.getElementById('detail-date-display').innerText = `${String(dateObj.getDate()).padStart(2, '0')} / ${String(dateObj.getMonth() + 1).padStart(2, '0')} / ${dateObj.getFullYear()}`;
+
+            const todayStr = getFormattedDateString(new Date());
+            document.getElementById('detail-today-badge').classList.toggle('hidden', dateStr !== todayStr);
+
+            const record = payrollDB[dateStr];
+            if (record) {
+                setAttendanceStatus(record.isPresent);
+                document.getElementById('input-ot-hours').value = record.otHours;
+                document.getElementById('input-note').value = record.note || "";
+            } else {
+                setAttendanceStatus(true);
+                document.getElementById('input-ot-hours').value = 0;
+                document.getElementById('input-note').value = "";
+            }
+
+            calculateRealtimeSlip();
+        }
+
+        let internalAttendanceStatus = true;
+        function setAttendanceStatus(isPresent) {
+            internalAttendanceStatus = isPresent;
+            const presentBtn = document.getElementById('editor-btn-present');
+            const absentBtn = document.getElementById('editor-btn-absent');
+            const mainContentArea = document.getElementById('main-slip-content');
+
+            if (isPresent) {
+                presentBtn.className = "p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400 font-bold text-sm flex flex-col items-center gap-1 transition";
+                absentBtn.className = "p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 font-bold text-sm flex flex-col items-center gap-1 transition";
+                mainContentArea.classList.remove('hidden');
+            } else {
+                absentBtn.className = "p-3 rounded-2xl border-2 border-rose-600 bg-rose-50 dark:bg-rose-950/20 text-rose-600 dark:text-rose-400 font-bold text-sm flex flex-col items-center gap-1 transition";
+                presentBtn.className = "p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-400 dark:text-slate-500 font-bold text-sm flex flex-col items-center gap-1 transition";
+                mainContentArea.classList.add('hidden');
+            }
+            calculateRealtimeSlip();
+        }
+
+        function adjustOTHours(val) {
+            const input = document.getElementById('input-ot-hours');
+            let hours = parseInt(input.value) || 0;
+            hours += val;
+            if (hours < 0) hours = 0;
+            input.value = hours;
+            calculateRealtimeSlip();
+        }
+
+        function setOTHoursPreset(val) {
+            const input = document.getElementById('input-ot-hours');
+            let hours = parseInt(input.value) || 0;
+            input.value = hours + val;
+            calculateRealtimeSlip();
+        }
+
+        function calculateRealtimeSlip() {
+            document.getElementById('slip-base-salary').innerText = formatSalaryLong(systemConfig.baseSalary);
+
+            const otHours = internalAttendanceStatus ? (parseInt(document.getElementById('input-ot-hours').value) || 0) : 0;
+            const otTotal = otHours * systemConfig.otRate;
+
+            document.getElementById('slip-ot-sum').innerText = formatSalaryLong(otTotal);
+            document.getElementById('slip-ot-formula').innerText = `${otHours} giờ × ${formatSalaryLong(systemConfig.otRate)}/giờ = ${formatSalaryLong(otTotal)}`;
+
+            let finalTotal = 0;
+            const calcTypeBadge = document.getElementById('slip-calculation-type');
+            
+            if (internalAttendanceStatus) {
+                finalTotal = systemConfig.baseSalary + otTotal;
+                if (otHours > 0) {
+                    calcTypeBadge.innerText = "Ca chính + OT";
+                    calcTypeBadge.className = "text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-md";
+                } else {
+                    calcTypeBadge.innerText = "Chỉ ca chính";
+                    calcTypeBadge.className = "text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold px-2 py-0.5 rounded-md";
+                }
+            } else {
+                finalTotal = 0;
+                calcTypeBadge.innerText = "Nghỉ không lương";
+                calcTypeBadge.className = "text-[10px] bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold px-2 py-0.5 rounded-md";
+            }
+
+            document.getElementById('slip-final-total').innerText = formatSalaryLong(finalTotal);
+        }
+
+        function saveSlipData() {
+            const otHours = internalAttendanceStatus ? (parseInt(document.getElementById('input-ot-hours').value) || 0) : 0;
+            const noteInput = document.getElementById('input-note').value;
+
+            payrollDB[selectedDateStr] = {
+                isPresent: internalAttendanceStatus,
+                otHours: otHours,
+                note: noteInput
+            };
+
+            localStorage.setItem('sys_payroll_db_v2', JSON.stringify(payrollDB));
+
+            renderCalendar();
+            updateDashboardStats();
+
+            const saveBtn = document.querySelector('#detail-panel button');
+            const originalHTML = saveBtn.innerHTML;
+            saveBtn.innerHTML = `<i class="fas fa-check-circle"></i> Đã lưu dữ liệu!`;
+            saveBtn.className = "w-full p-4 bg-emerald-600 text-white font-black text-sm rounded-2xl shadow-lg transition flex items-center justify-center gap-2";
+            
+            setTimeout(() => {
+                saveBtn.innerHTML = originalHTML;
+                saveBtn.className = "w-full p-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm rounded-2xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2";
+            }, 1200);
+        }
+
+        function navigateMonth(direction) {
+            currentMonth += direction;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear += 1;
+            } else if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear -= 1;
+            }
+            renderCalendar();
+            updateDashboardStats();
+        }
+
+        function setTodayMonth() {
+            const today = new Date();
+            currentYear = today.getFullYear();
+            currentMonth = today.getMonth();
+            selectedDateStr = getFormattedDateString(today);
+            
+            renderCalendar();
+            selectDate(selectedDateStr);
+            updateDashboardStats();
+        }
+
+        function updateDashboardStats() {
+            let totalIncome = 0;
+            let workedDays = 0;
+            let totalOTHours = 0;
+
+            const targetMonthStr = String(currentMonth + 1).padStart(2, '0');
+            const targetYearStr = String(currentYear);
+
+            Object.keys(payrollDB).forEach(dateKey => {
+                const parts = dateKey.split('-'); 
+                if (parts[0] === targetYearStr && parts[1] === targetMonthStr) {
+                    const record = payrollDB[dateKey];
+                    if (record.isPresent) {
+                        workedDays++;
+                        totalOTHours += record.otHours;
+                        totalIncome += systemConfig.baseSalary + (record.otHours * systemConfig.otRate);
+                    }
+                }
+            });
+
+            const dailyAvg = workedDays > 0 ? Math.round(totalIncome / workedDays) : 0;
+
+            document.getElementById('dash-total').innerText = formatSalaryLong(totalIncome);
+            document.getElementById('dash-worked').innerText = `${workedDays} ngày`;
+            document.getElementById('dash-ot').innerText = `${totalOTHours} giờ`;
+            document.getElementById('dash-avg').innerText = formatSalaryLong(dailyAvg);
+
+            const percentage = Math.min(Math.round((totalIncome / systemConfig.monthlyGoal) * 100), 100);
+            document.getElementById('goal-percent').innerText = `${percentage}%`;
+            document.getElementById('goal-progress-bar').style.width = `${percentage}%`;
+        }
+
+        function openSettings() {
+            document.getElementById('modal-settings').classList.remove('hidden');
+        }
+
+        function closeSettings() {
+            document.getElementById('modal-settings').classList.add('hidden');
+        }
+
+        function saveConfiguration() {
+            systemConfig = {
+                baseSalary: parseInt(document.getElementById('cfg-base-salary').value) || 330000,
+                otRate: parseInt(document.getElementById('cfg-ot-rate').value) || 40000,
+                monthlyGoal: parseInt(document.getElementById('cfg-goal').value) || 10000000
+            };
+
+            localStorage.setItem('sys_payroll_config_v2', JSON.stringify(systemConfig));
+            closeSettings();
+
+            renderCalendar();
+            calculateRealtimeSlip();
+            updateDashboardStats();
+        }
+
+        function exportToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
+            csvContent += "Ngày Chấm Công,Đi Làm,Số Giờ OT,Tổng Lương Ngày,Ghi Chú\n";
+
+            const targetMonthStr = String(currentMonth + 1).padStart(2, '0');
+            const targetYearStr = String(currentYear);
+
+            Object.keys(payrollDB).sort().forEach(dateKey => {
+                const parts = dateKey.split('-');
+                if (parts[0] === targetYearStr && parts[1] === targetMonthStr) {
+                    const rec = payrollDB[dateKey];
+                    const daySal = rec.isPresent ? (systemConfig.baseSalary + (rec.otHours * systemConfig.otRate)) : 0;
+                    const statusStr = rec.isPresent ? "Có" : "Nghỉ";
+                    const noteStr = rec.note ? rec.note.replace(/,/g, ' ') : "";
+                    csvContent += `${dateKey},${statusStr},${rec.otHours},${daySal},${noteStr}\n`;
+                }
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `BangLuong_Thang_${targetMonthStr}_${targetYearStr}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            const iconDesktop = document.getElementById('theme-icon-desktop');
+
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('sys_payroll_theme', 'light');
+                icon.className = "fas fa-moon";
+                iconDesktop.className = "fas fa-moon";
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('sys_payroll_theme', 'dark');
+                icon.className = "fas fa-sun text-amber-400";
+                iconDesktop.className = "fas fa-sun text-amber-400";
+            }
+        }
+
+        function detectSystemTheme() {
+            const localTheme = localStorage.getItem('sys_payroll_theme');
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            const iconDesktop = document.getElementById('theme-icon-desktop');
+
+            if (localTheme === 'dark' || (!localTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                html.classList.add('dark');
+                icon.className = "fas fa-sun text-amber-400";
+                iconDesktop.className = "fas fa-sun text-amber-400";
+            } else {
+                html.classList.remove('dark');
+                icon.className = "fas fa-moon";
+                iconDesktop.className = "fas fa-moon";
+            }
+        }
+
+        window.onload = initSystem;
+    </script>
+</body>
+</html>
